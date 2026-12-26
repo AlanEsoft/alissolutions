@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multiverso TCG — Arena 3×4</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>MULTIVERSO <span>TCG</span></h1>
+      <small id="status-rodada">Rodada 1 • Monte seu Time</small>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-outline" id="btn-exportar">Exportar Save (.txt)</button>
+      <label class="btn btn-outline file-label">
+        Importar (.txt)
+        <input type="file" id="input-importar" accept=".txt,.json" hidden />
+      </label>
+    </div>
+  </header>
+
+  <!-- TELA 1: CONFIGURAÇÃO DA RODADA (MODO, FRANQUIA E PERSONAGENS) -->
+  <main id="tela-selecao" class="container">
+    <section class="panel-selecao">
+      <h2>Monte seu Time — Rodada <span id="num-rodada-select">1</span></h2>
+      <p class="sub">Tabuleiro 3×4 • Movimento em casas vazias • Ataque Físico (adjacente + contra-ataque) vs Distância (sem contra-ataque).</p>
+
+      <div class="placar-bar">
+        <span>Vitórias Jogador: <strong id="placar-jogador">0</strong></span>
+        <span>Vitórias IA: <strong id="placar-ia">0</strong></span>
+      </div>
+
+      <div class="config-row">
+        <div class="config-group">
+          <label>Modo de Batalha</label>
+          <div class="btn-group" id="grupo-modo">
+            <button class="btn btn-chip" data-modo="1">1×1</button>
+            <button class="btn btn-chip active" data-modo="3">3×3</button>
+            <button class="btn btn-chip" data-modo="5">5×5</button>
+          </div>
+        </div>
+
+        <div class="config-group">
+          <label>Filtrar Franquia</label>
+          <div class="btn-group" id="grupo-franquia">
+            <button class="btn btn-chip active" data-franquia="TODAS">Todas</button>
+            <button class="btn btn-chip" data-franquia="DBZ">DBZ</button>
+            <button class="btn btn-chip" data-franquia="SS">Saint Seiya</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="selecao-status">
+        Selecione <strong id="qtd-necessaria">3</strong> personagens: <span id="qtd-selecionada">0</span> / <span id="qtd-total">3</span>
+        <button class="btn btn-outline btn-sm" id="btn-auto-selecionar">Escolher Aleatório</button>
+      </div>
+
+      <div class="roster-grid" id="roster-grid"></div>
+
+      <div class="start-bar">
+        <button class="btn btn-gold btn-lg" id="btn-iniciar-batalha" disabled>Iniciar Batalha</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- TELA 2: ARENA 3×4 -->
+  <main id="tela-batalha" class="arena hidden">
+    <div class="hud-bar">
+      <div class="hud-info">
+        <span class="badge-ia">IA</span>
+        <span class="pill">Vivos: <strong id="vivos-ia">0</strong></span>
+        <span class="pill">Deck: <strong id="deck-count-ia">0</strong></span>
+        <span class="pill">Mão: <strong id="mao-count-ia">0</strong></span>
+      </div>
+      <div class="fase-banner" id="fase-banner">Turno 1 • Sua Fase</div>
+      <div class="hud-info">
+        <span class="pill">Vivos: <strong id="vivos-jogador">0</strong></span>
+        <span class="pill">Deck: <strong id="deck-count-jogador">0</strong></span>
+        <span class="pill">Mão: <strong id="mao-count-jogador">0</strong></span>
+        <span class="badge-jogador">VOCÊ</span>
+      </div>
+    </div>
+
+    <!-- TABULEIRO 3 COLUNAS × 4 LINHAS -->
+    <section class="tabuleiro-3x4-wrap">
+      <div class="tabuleiro-3x4" id="tabuleiro-3x4"></div>
+    </section>
+
+    <!-- CONTROLES DE AÇÃO -->
+    <div class="faixa-central">
+      <div class="resumo-combate" id="resumo-combate">
+        Selecione um <strong>personagem seu</strong> para mover (casa vazia adjacente) ou atacar.
+      </div>
+      <div class="controles-combate">
+        <button class="btn btn-gold" id="btn-iniciar-combate">Iniciar Combate</button>
+        <button class="btn btn-outline" id="btn-limpar-ataque">Usar Ataque Físico Básico</button>
+        <button class="btn btn-outline" id="btn-trocar-deck">Nova Configuração</button>
+      </div>
+    </div>
+
+    <!-- MÃO DO JOGADOR + LOG -->
+    <section class="area-inferior">
+      <div class="mao-container">
+        <h4>Sua Mão <small>(Transformação/Item ativa antes do combate • Ataque equipa no golpe)</small></h4>
+        <div class="mao-cards" id="mao-jogador"></div>
+      </div>
+      <div class="log-panel">
+        <h4>Registro de Batalha</h4>
+        <div class="log-box" id="log-batalha"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL DE FIM DE RODADA -->
+  <div id="modal-fim" class="modal hidden">
+    <div class="modal-box">
+      <h2 id="modal-titulo">Vitória!</h2>
+      <p id="modal-texto">Fim da rodada.</p>
+      <button class="btn btn-gold" id="btn-proxima-rodada">Configurar Próxima Rodada</button>
+    </div>
+  </div>
+
+  <script src="script/game.js"></script>
+</body>
+</html>
