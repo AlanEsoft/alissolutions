@@ -1443,9 +1443,9 @@ estado.ataqueUsadoNoTurno = false;
   // =========================================================
   const PLAYLIST_MUSICAS = [
     { nome: "Tema Rock Roll", arquivo: "musicas/Where_Worlds_Collide.mp3" },
-    { nome: "Tema K-pop", arquivo: "musicas/One_Last_Draw.mp3" }
-    { nome: "Tema NigthWish", arquivo: "musicas/warriors_of_a_thousand_realms.mp3" }
-{ nome: "Tema Iron Maiden", arquivo: "musicas/the_last_gambit.mp3" }
+    { nome: "Tema K-pop", arquivo: "musicas/One_Last_Draw.mp3" },
+    { nome: "Tema NigthWish", arquivo: "musicas/warriors_of_a_thousand_realms.mp3" },
+{ nome: "Tema Iron Maiden", arquivo: "musicas/the_last_gambit.mp3" },
 { nome: "Tema Strigth Kids", arquivo: "musicas/4x3.mp3" }
   ];
 
