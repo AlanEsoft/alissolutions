@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multiverso TCG</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- =========================================================
+       TELA 1: INICIAL
+       ========================================================= -->
+  <section id="tela-inicial" class="tela tela-inicial">
+    <div class="inicial-overlay"></div>
+
+    <div class="inicial-conteudo">
+      <div class="inicial-hero">
+        <h1 class="titulo-jogo">MULTIVERSO <span>TCG</span></h1>
+        <p class="subtitulo-jogo">Reúna lendas de múltiplos universos na arena tática.</p>
+
+        <div class="inicial-config-card">
+          <div class="config-linha">
+            <label for="select-dificuldade">Nível da IA</label>
+            <select id="select-dificuldade">
+              <option value="facil">Fácil</option>
+              <option value="medio" selected>Médio</option>
+              <option value="dificil">Difícil</option>
+            </select>
+          </div>
+
+          <div class="config-linha">
+            <label for="select-modo-jogo">Modo de Jogo</label>
+            <select id="select-modo-jogo">
+              <option value="JxIA" selected>JxIA</option>
+              <option value="JxJ">JxJ</option>
+            </select>
+          </div>
+
+          <div class="config-linha">
+            <label for="select-formato">Tipo de Combate</label>
+            <select id="select-formato">
+              <option value="1">1x1 (Deck: 20 cartas)</option>
+              <option value="3" selected>3x3 (Deck: 40 cartas)</option>
+              <option value="5">5x5 (Deck: 60 cartas)</option>
+            </select>
+          </div>
+
+          <button id="btn-iniciar-jogo" class="btn btn-gold btn-lg">Iniciar</button>
+        </div>
+      </div>
+
+      <!-- Vídeo no canto inferior direito -->
+      <div class="video-canto">
+        <iframe
+          src="https://www.youtube.com/embed/xLpbZ4odCyM?rel=0"
+          title="Multiverso TCG Trailer"
+          frameborder="0"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen>
+        </iframe>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       TELA 2: SELEÇÃO DE PERSONAGENS
+       ========================================================= -->
+  <section id="tela-personagens" class="tela hidden">
+    <header class="topbar">
+      <div class="brand">
+        <h2>MULTIVERSO <span>TCG</span></h2>
+        <small id="sub-selecao-personagens">Seleção de Personagens</small>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-voltar-inicio" class="btn btn-outline">Voltar</button>
+      </div>
+    </header>
+
+    <main class="container-selecao">
+      <div class="barra-jogador-vez">
+        <div id="info-vez-personagem" class="badge-vez">Vez do Jogador 1</div>
+        <div class="contador-selecao">
+          Selecionados: <strong id="contagem-personagens">0</strong> / <strong id="max-personagens">3</strong>
+        </div>
+      </div>
+
+      <!-- Filtros por Franquia (DBZ default) -->
+      <div class="filtros-franquia" id="filtros-franquia">
+        <button class="chip ativo" data-franquia="DBZ">DBZ</button>
+        <button class="chip" data-franquia="SS">Saint Seiya</button>
+        <button class="chip" data-franquia="OP">One Piece</button>
+        <button class="chip" data-franquia="NARUTO">Naruto</button>
+        <button class="chip" data-franquia="SX">Samurai X</button>
+      </div>
+
+      <!-- Ações rápidas -->
+      <div class="acoes-selecao-personagens">
+        <button id="btn-selecao-aleatoria" class="btn btn-outline">Seleção Aleatória</button>
+        <button id="btn-limpar-personagens" class="btn btn-outline">Limpar Seleção</button>
+        <button id="btn-selecionar-ia" class="btn btn-outline">Configurar Time da IA</button>
+        <button id="btn-avancar-deck" class="btn btn-gold" disabled>Avançar para Deck</button>
+      </div>
+
+      <!-- Resumo dos personagens já escolhidos (preservado entre filtros) -->
+      <div class="selecionados-strip">
+        <span class="label-strip">Time Selecionado:</span>
+        <div id="lista-time-selecionado" class="chips-time"></div>
+      </div>
+
+      <!-- Grade de Personagens da franquia filtrada -->
+      <div id="grid-personagens" class="grid-personagens"></div>
+    </main>
+  </section>
+
+  <!-- =========================================================
+       TELA 3: SELEÇÃO DE CARTAS DO DECK
+       ========================================================= -->
+  <section id="tela-deck" class="tela hidden">
+    <header class="topbar">
+      <div class="brand">
+        <h2>MONTAGEM DE <span>DECK</span></h2>
+        <small id="info-localizacao-sorteada">Localização sorteada: ...</small>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-voltar-personagens" class="btn btn-outline">Voltar</button>
+        <button id="btn-exportar-deck" class="btn btn-outline">Salvar Deck (.txt)</button>
+        <label class="btn btn-outline file-label">
+          Importar Deck (.txt)
+          <input type="file" id="input-importar-deck" accept=".txt,.json" hidden />
+        </label>
+      </div>
+    </header>
+
+    <main class="container-deck">
+      <!-- Banner da Localização sorteada -->
+      <div id="banner-localizacao" class="banner-localizacao">
+        <div>
+          <span class="tag-loc">ARENA SORTEADA</span>
+          <h3 id="nome-loc-banner">Planeta Namekusei</h3>
+          <p id="desc-loc-banner"></p>
+        </div>
+      </div>
+
+      <div class="deck-layout">
+        <!-- Catálogo de cartas disponíveis (personagens selecionados + efeitos locais) -->
+        <div class="deck-catalogo">
+          <div class="catalogo-topo">
+            <div id="info-vez-deck" class="badge-vez">Deck do Jogador 1</div>
+            <div class="filtros-tipo-carta" id="filtros-tipo-carta">
+              <button class="chip ativo" data-tipo="todas">Todas</button>
+              <button class="chip" data-tipo="ataque">Ataques</button>
+              <button class="chip" data-tipo="habilidade">Habilidades</button>
+              <button class="chip" data-tipo="item">Itens</button>
+              <button class="chip" data-tipo="efeito_local">Efeitos Locais</button>
+            </div>
+          </div>
+
+          <div id="grid-cartas-disponiveis" class="grid-cartas-disponiveis"></div>
+        </div>
+
+        <!-- Painel lateral fixo do Deck atual -->
+        <aside class="deck-sidebar">
+          <div class="deck-sidebar-header">
+            <h3>Seu Deck (<span id="deck-qtd-atual">0</span>/<span id="deck-qtd-max">40</span>)</h3>
+            <small>Máx. 3 cópias por carta • Efeitos locais não são salvos no .txt</small>
+          </div>
+
+          <div id="lista-deck-atual" class="lista-deck-atual"></div>
+
+          <div class="deck-sidebar-footer">
+            <button id="btn-auto-deck" class="btn btn-outline btn-block">Preencher Aleatório</button>
+            <button id="btn-limpar-deck" class="btn btn-outline btn-block">Limpar Deck</button>
+            <button id="btn-confirmar-deck" class="btn btn-gold btn-block" disabled>Iniciar Combate</button>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </section>
+
+  <!-- =========================================================
+       TELA 4: COMBATE (Apenas o tabuleiro com rolagem; HUD e Mão fixos)
+       ========================================================= -->
+  <section id="tela-combate" class="tela-combate hidden">
+    <!-- HUD Superior Fixo -->
+    <header class="hud-bar">
+      <div class="hud-info">
+        <span class="badge-p2" id="label-p2">IA</span>
+        <span class="pill">Vivos: <strong id="vivos-p2">0</strong></span>
+        <span class="pill">Deck: <strong id="deck-count-p2">0</strong></span>
+        <span class="pill">Mão: <strong id="mao-count-p2">0</strong></span>
+      </div>
+
+      <div class="fase-banner" id="fase-banner">Turno 1 • Vez do Jogador 1</div>
+
+      <div class="hud-info">
+        <span class="pill">Deck: <strong id="deck-count-p1">0</strong></span>
+        <span class="pill">Mão: <strong id="mao-count-p1">0</strong></span>
+        <span class="pill">Vivos: <strong id="vivos-p1">0</strong></span>
+        <span class="badge-p1">JOGADOR 1</span>
+      </div>
+    </header>
+
+    <!-- ÁREA DO TABULEIRO (Única área com barra de rolagem) -->
+    <main class="tabuleiro-scroll-area" id="tabuleiro-scroll-area">
+      <div class="tabuleiro-bg" id="tabuleiro-bg">
+        <div class="tabuleiro-4x3" id="tabuleiro-4x3"></div>
+      </div>
+    </main>
+
+    <!-- CONTROLES FIXOS -->
+    <div class="faixa-central-fixa">
+      <div class="resumo-combate" id="resumo-combate">
+        Selecione um guerreiro seu para mover ou atacar.
+      </div>
+      <div class="controles-combate">
+        <button class="btn btn-gold" id="btn-executar-ataque" disabled>Atacar Alvo</button>
+        <button class="btn btn-outline" id="btn-ataque-basico">Ataque Básico</button>
+        <button class="btn btn-outline" id="btn-alternar-mao" style="display:none;">Alternar Mão (JxJ)</button>
+        <button class="btn btn-outline" id="btn-passar-turno">Encerrar Turno</button>
+        <button class="btn btn-outline" id="btn-sair-combate">Sair</button>
+	<button class="btn btn-outline" id="btn-descartar-comprar">Descartar e Comprar (1/turno)</button>
+<!-- MP3 PLAYER -->
+<div class="mp3-player" id="mp3-player">
+  <button class="btn-mp3" id="mp3-prev" title="Música anterior">⏮</button>
+  <button class="btn-mp3 btn-mp3-play" id="mp3-play" title="Tocar / Pausar">▶</button>
+  <button class="btn-mp3" id="mp3-next" title="Próxima música">⏭</button>
+
+  <div class="mp3-info">
+    <span class="mp3-titulo" id="mp3-titulo">Nenhuma faixa</span>
+    <input type="range" id="mp3-volume" min="0" max="1" step="0.05" value="0.5" title="Volume" />
+  </div>
+
+  <label class="btn-mp3" title="Carregar arquivos .mp3 da pasta /musicas">
+    📁
+    <input type="file" id="mp3-file-input" accept="audio/*" multiple hidden />
+  </label>
+
+  <audio id="audio-player" preload="metadata"></audio>
+</div>
+      </div>
+    </div>
+
+    <!-- MÃO DO JOGADOR + LOG FIXOS NA BASE -->
+    <footer class="area-inferior-fixa">
+      <div class="mao-container">
+        <h4>
+          <span id="titulo-mao">Mão do Jogador 1</span>
+          <small>(Ataque: equipa no golpe • Transformação/Item/Efeito: aplica imediatamente)</small>
+        </h4>
+        <div class="mao-cards" id="mao-jogador"></div>
+      </div>
+
+      <div class="log-panel">
+        <h4>Registro de Batalha</h4>
+        <div class="log-box" id="log-batalha"></div>
+      </div>
+    </footer>
+  </section>
+
+  <!-- OVERLAY DE DESTAQUE DO ATAQUE ESPECIAL -->
+  <div id="overlay-especial" class="overlay-especial hidden">
+    <div class="carta-especial-destaque">
+      <img id="img-especial-destaque" src="" alt="Ataque Especial" />
+      <div class="texto-especial-destaque">
+        <span id="tag-especial-destaque">ATAQUE ESPECIAL</span>
+        <h2 id="nome-especial-destaque"></h2>
+        <p id="desc-especial-destaque"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE FIM DE PARTIDA -->
+  <div id="modal-fim" class="modal hidden">
+    <div class="modal-box">
+      <h2 id="modal-titulo">Vitória!</h2>
+      <p id="modal-texto">Fim de batalha.</p>
+      <div class="modal-acoes">
+        <button id="btn-nova-partida" class="btn btn-gold">Voltar ao Início</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/dados.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
