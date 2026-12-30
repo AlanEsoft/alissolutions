@@ -1225,60 +1225,183 @@ estado.ataqueUsadoNoTurno = true;
     const labelGolpe = isEspecial ? instCarta.carta.nome : "Ataque Físico Básico";
     mostrarOverlayVS(uAtk, uDef, labelGolpe, isDistancia);
     await esperar(1550);
+async function executarAtaque(uAtk, uDef, instCarta = null) {
+    estado.animando = true;
 
-    const elAtk = document.getElementById(`card-${uAtk.uid}`);
-    if (elAtk) elAtk.classList.add("anim-atacando");
-    if (isDistancia) {
-      await dispararProjetil(uAtk.uid, uDef.uid);
-    } else {
-      await esperar(220);
+    // Privação dos Sentidos: bloqueia ataque especial
+    if (instCarta && temStatus(uAtk, "privacao_sentidos")) {
+      addLog(`${uAtk.nome} está sob Privação dos Sentidos e só pode usar ataque físico básico!`);
+      instCarta = null;
     }
 
-    uDef.hp = Math.max(0, uDef.hp - dano);
-    uAtk.jaAgiuNoTurno = true;
-    addLog(`${uAtk.nome} atingiu ${uDef.nome} com ${labelGolpe} (-${dano} HP).`);
-    renderCombate();
+    const isEspecial = !!instCarta;
+    const isDistancia = isEspecial && instCarta.carta.alcance === "distancia";
 
-    const elDef = document.getElementById(`card-${uDef.uid}`);
-    if (elDef) elDef.classList.add("anim-dano");
-    mostrarFlutuante(uDef.uid, uDef.hp <= 0 ? `-${dano} KO!` : `-${dano}`);
-    await esperar(480);
-    if (elAtk) elAtk.classList.remove("anim-atacando");
-    if (elDef) elDef.classList.remove("anim-dano");
+    if (!isDistancia && !saoAdjacentes(uAtk, uDef)) {
+      addLog("Ataque corpo a corpo exige que os personagens estejam em casas adjacentes!");
+      estado.animando = false;
+      return;
+    }
 
-    // Efeitos pós-acerto
-    if (isEspecial && instCarta.carta.status) {
-      const st = instCarta.carta.status;
-      if (st.tipo === "dreno_energia") {
-        uAtk.hp = Math.min(uAtk.hpMax, uAtk.hp + Math.round(dano * 0.5));
-      } else if (st.tipo !== "perfuracao") {
-        adicionarStatus(uDef, st, uAtk);
+    if (uDef.esquivaAtiva) {
+      uDef.esquivaAtiva = false;
+      uAtk.jaAgiuNoTurno = true;
+      estado.ataqueUsadoNoTurno = true;
+      addLog(`${uDef.nome} esquivou do ataque de ${uAtk.nome}!`);
+      estado.cartaMaoSelecionadaUid = null;
+      estado.alvoSelecionadoUid = null;
+      estado.animando = false;
+      renderCombate();
+      return;
+    }
+
+    // Cálculo do dano do atacante
+    let dano = 10;
+    let ignoraDefesa = false;
+
+    if (isEspecial) {
+      const c = instCarta.carta;
+      await mostrarDestaqueEspecial(c, "ATAQUE ESPECIAL");
+      dano = c.dano_base || 15;
+      if (c.bonus && uAtk.atributos[c.bonus.atributo] >= c.bonus.minimo) {
+        dano += c.bonus.dano_extra;
       }
+      if (c.status && c.status.tipo === "perfuracao") ignoraDefesa = true;
+
+      if (uAtk.id === "naruto_kakashi" && !uAtk.primeiroEspecialUsado) {
+        dano += 5;
+        uAtk.primeiroEspecialUsado = true;
+        addLog(`${uAtk.nome} ativou Ninja Copiador (+5 dano)!`);
+      }
+
+      const mao = uAtk.lado === "p1" ? estado.maoP1 : estado.maoP2;
+      const idx = mao.indexOf(instCarta);
+      if (idx >= 0) mao.splice(idx, 1);
     }
 
-    // Inatas pós-acerto
-    if (uAtk.id === "ss_hyoga") aplicarDebuffAtributo(uDef, "velocidade", -4);
-    if (uAtk.id === "naruto_itachi") aplicarDebuffAtributo(uDef, "disciplina", -4);
-    if (uDef.id === "ss_shun" && uDef.hp > 0) {
-      uDef.hp = Math.min(uDef.hpMax, uDef.hp + 3);
+    if ((uAtk.id === "dbz_trunks" || uAtk.id === "sx_saito") && !uAtk.primeiroAtaqueUsado) {
+      dano += 5;
+      addLog(`${uAtk.nome} ativou bônus de primeiro ataque (+5 dano)!`);
+    }
+    uAtk.primeiroAtaqueUsado = true;
+
+    if (uAtk.id === "dbz_vegeta" && uAtk.hp < uDef.hp) dano += 4;
+    if (uAtk.id === "op_nami" && isDistancia) dano += 3;
+    if (uAtk.id === "sx_shishio" && !isDistancia) dano += 4;
+
+    if (!ignoraDefesa) {
+      let reducao = 0;
+      if (uDef.id === "ss_shiryu" && !isDistancia) reducao += 3;
+      if (uDef.id === "naruto_gaara" && !isDistancia) reducao += 3;
+      if (uDef.id === "op_luffy" && !isEspecial && !isDistancia) reducao += 3;
+      if (uDef.id === "sx_sanosuke" && !isDistancia) reducao += 3;
+      if (uDef.id === "op_kaido" && uDef.hp > 30) reducao += 4;
+
+      if ((uAtk.id === "dbz_freeza" && isDistancia) || uAtk.id === "naruto_pain") {
+        reducao = Math.max(0, reducao - 3);
+      }
+      dano = Math.max(1, dano - reducao);
     }
 
-    checarInataHpBaixo(uDef);
-    checarMorteERevive(uDef, uAtk);
+    if (temStatus(uDef, "quebra_defesa")) dano += 3;
 
-    // Contra-ataque apenas se não for à distância, alvo vivo e sem confusão/atordoamento/congelamento
-    if (!isDistancia && uDef.hp > 0 && !temStatus(uDef, "confusao") && !temStatus(uDef, "atordoado") && !temStatus(uDef, "congelado")) {
-      await esperar(300);
+    // Helpers internos para aplicar o golpe do atacante e o contra-ataque do defensor
+    const labelGolpe = isEspecial ? instCarta.carta.nome : "Ataque Físico Básico";
+
+    async function aplicarGolpeAtacante() {
+      const elAtk = document.getElementById(`card-${uAtk.uid}`);
+      if (elAtk) elAtk.classList.add("anim-atacando");
+      if (isDistancia) {
+        await dispararProjetil(uAtk.uid, uDef.uid);
+      } else {
+        await esperar(220);
+      }
+
+      uDef.hp = Math.max(0, uDef.hp - dano);
+      addLog(`${uAtk.nome} atingiu ${uDef.nome} com ${labelGolpe} (-${dano} HP).`);
+      renderCombate();
+
+      const elDef = document.getElementById(`card-${uDef.uid}`);
+      if (elDef) elDef.classList.add("anim-dano");
+      mostrarFlutuante(uDef.uid, uDef.hp <= 0 ? `-${dano} KO!` : `-${dano}`);
+      await esperar(480);
+      if (elAtk) elAtk.classList.remove("anim-atacando");
+      if (elDef) elDef.classList.remove("anim-dano");
+
+      // Efeitos pós-acerto
+      if (isEspecial && instCarta.carta.status) {
+        const st = instCarta.carta.status;
+        if (st.tipo === "dreno_energia") {
+          uAtk.hp = Math.min(uAtk.hpMax, uAtk.hp + Math.round(dano * 0.5));
+        } else if (st.tipo !== "perfuracao") {
+          adicionarStatus(uDef, st, uAtk);
+        }
+      }
+
+      if (uAtk.id === "ss_hyoga") aplicarDebuffAtributo(uDef, "velocidade", -4);
+      if (uAtk.id === "naruto_itachi") aplicarDebuffAtributo(uDef, "disciplina", -4);
+      if (uDef.id === "ss_shun" && uDef.hp > 0) {
+        uDef.hp = Math.min(uDef.hpMax, uDef.hp + 3);
+      }
+
+      checarInataHpBaixo(uDef);
+      checarMorteERevive(uDef, uAtk);
+    }
+
+    async function aplicarContraAtaque() {
+      if (temStatus(uDef, "confusao") || temStatus(uDef, "atordoado") || temStatus(uDef, "congelado")) {
+        return;
+      }
+      const elDef = document.getElementById(`card-${uDef.uid}`);
+      if (elDef) elDef.classList.add("anim-atacando");
+      await esperar(220);
+
       let contra = 6;
       if (uAtk.id === "ss_shaka" || uAtk.id === "naruto_sasuke" || uAtk.id === "sx_aoshi") {
         contra = Math.max(1, contra - 3);
       }
       uAtk.hp = Math.max(0, uAtk.hp - contra);
-      addLog(`${uDef.nome} contra-atacou ${uAtk.nome} (-${contra} HP).`);
+      addLog(`${uDef.nome} atacou ${uAtk.nome} com Ataque Físico Básico (-${contra} HP).`);
       renderCombate();
+
+      const elAtk = document.getElementById(`card-${uAtk.uid}`);
+      if (elAtk) elAtk.classList.add("anim-dano");
       mostrarFlutuante(uAtk.uid, uAtk.hp <= 0 ? `-${contra} KO!` : `-${contra}`);
+      await esperar(480);
+      if (elDef) elDef.classList.remove("anim-atacando");
+      if (elAtk) elAtk.classList.remove("anim-dano");
+
       checarInataHpBaixo(uAtk);
       checarMorteERevive(uAtk, uDef);
+    }
+
+    // ===== OVERLAY VS (+1s em evidência) =====
+    mostrarOverlayVS(uAtk, uDef, labelGolpe, isDistancia);
+    await esperar(1550);
+
+    uAtk.jaAgiuNoTurno = true;
+    estado.ataqueUsadoNoTurno = true;
+
+    // ===== RESOLUÇÃO POR VELOCIDADE NOS ATAQUES FÍSICOS =====
+    if (isDistancia) {
+      await aplicarGolpeAtacante();
+    } else {
+      const defMaisRapido = uDef.atributos.velocidade > uAtk.atributos.velocidade;
+      if (defMaisRapido) {
+        addLog(`${uDef.nome} é mais rápido (VEL ${uDef.atributos.velocidade} vs ${uAtk.atributos.velocidade}) e ataca primeiro!`);
+        await aplicarContraAtaque();
+        if (uAtk.hp > 0) {
+          await esperar(250);
+          await aplicarGolpeAtacante();
+        }
+      } else {
+        addLog(`${uAtk.nome} ataca primeiro (VEL ${uAtk.atributos.velocidade} vs ${uDef.atributos.velocidade})!`);
+        await aplicarGolpeAtacante();
+        if (uDef.hp > 0) {
+          await esperar(250);
+          await aplicarContraAtaque();
+        }
+      }
     }
 
     estado.cartaMaoSelecionadaUid = null;
